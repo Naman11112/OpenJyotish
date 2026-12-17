@@ -6,15 +6,16 @@
   <meta name="description" content="OpenJyotish mobile web edition — Vedic birth charts, Navamsa, Vimshottari Dasha and Panchang powered by Swiss Ephemeris.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f7f3ec">
-  <title>OpenJyotish — Vedic astrology dashboard</title>
+  <title>OpenJyotish — Vedic astrology assistant</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/styles.css">
   <script src="/i18n.js" defer></script>
   <script src="/charts.js" defer></script>
   <script src="/render.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/chat.js" defer></script>
 </head>
-<body>
+<body data-mode="chat">
   <a class="skip-link" href="#main-content" data-i18n="skipLink">Skip to content</a>
 
   <header class="topbar">
@@ -68,7 +69,129 @@
     </div>
   </header>
 
-  <main id="main-content" class="layout">
+
+  <div id="chat-shell" class="chat-shell">
+    <aside id="chat-sidebar" class="chat-sidebar" aria-label="Conversation history" data-i18n-aria="historyLabel">
+      <div class="sidebar-head">
+        <button type="button" id="chat-new" class="btn btn-primary sidebar-new">
+          <span aria-hidden="true">＋</span>
+          <span data-i18n="newChat">New chat</span>
+        </button>
+        <button type="button" id="chat-close-sidebar" class="icon-btn sidebar-close" aria-label="Close history" data-i18n-aria="closeHistory">×</button>
+      </div>
+      <button type="button" id="chat-birth-toggle" class="btn btn-ghost sidebar-birth">
+        <span aria-hidden="true">☉</span>
+        <span data-i18n="birthDetails">Birth details</span>
+      </button>
+      <div class="sidebar-section-title" data-i18n="conversations">Conversations</div>
+      <nav id="chat-history" class="chat-history" aria-label="Saved conversations" data-i18n-aria="historyLabel"></nav>
+      <div class="sidebar-footer">
+        <p id="chat-engine-badge" class="engine-badge" data-i18n="chatRuleBased">Rule-based assistant · jhora engines</p>
+        <button type="button" id="chat-clear-all" class="text-btn danger-text" data-i18n="clearAll">Clear all conversations</button>
+      </div>
+    </aside>
+    <div id="chat-backdrop" class="chat-backdrop" hidden></div>
+    <main id="chat-main" class="chat-main">
+      <header class="chat-header">
+        <button type="button" id="chat-menu" class="icon-btn chat-menu-btn" aria-label="Open conversation history" data-i18n-aria="openHistory" aria-expanded="false" aria-controls="chat-sidebar">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <div class="chat-title-wrap">
+          <h2 id="chat-title" class="chat-title">New chat</h2>
+          <p id="chat-engine-line" class="chat-engine-line">Rule-based assistant · jhora engines</p>
+        </div>
+      </header>
+      <div id="chat-scroll" class="chat-scroll" tabindex="0">
+        <section id="chat-welcome" class="chat-welcome" aria-labelledby="chat-welcome-title">
+          <div class="welcome-mark" aria-hidden="true">✦</div>
+          <h2 id="chat-welcome-title" data-i18n="chatWelcomeTitle">Ask your Vedic astrology question</h2>
+          <p data-i18n="chatWelcomeText">Share birth details in chat (for example, 1970-04-04 23:18 Chennai) or open Birth details for precise calculations.</p>
+          <div class="suggestion-grid" id="chat-suggestions">
+            <button type="button" class="suggestion-chip" data-prompt-key="chatSuggestion1"><span data-i18n="chatSuggestion1">Generate my Kundli</span></button>
+            <button type="button" class="suggestion-chip" data-prompt-key="chatSuggestion2"><span data-i18n="chatSuggestion2">Moon sign</span></button>
+            <button type="button" class="suggestion-chip" data-prompt-key="chatSuggestion3"><span data-i18n="chatSuggestion3">Vimshottari Dasha</span></button>
+            <button type="button" class="suggestion-chip" data-prompt-key="chatSuggestion4"><span data-i18n="chatSuggestion4">Panchang</span></button>
+            <button type="button" class="suggestion-chip" data-prompt-key="chatSuggestionCompare"><span data-i18n="chatSuggestionCompare">Compare two charts</span></button>
+          </div>
+        </section>
+        <div id="chat-messages" class="chat-messages" role="log" aria-live="polite" aria-label="Conversation"></div>
+      </div>
+      <div id="chat-error" class="alert chat-error" role="alert" hidden></div>
+      <form id="chat-form" class="chat-composer" novalidate>
+        <div class="composer-box">
+          <label class="sr-only" for="chat-input" data-i18n="chatInputLabel">Message</label>
+          <textarea id="chat-input" name="message" rows="1" maxlength="4000" placeholder="Message OpenJyotish…" data-i18n-placeholder="chatPlaceholder" autocomplete="off"></textarea>
+          <div class="composer-actions">
+            <button type="button" id="chat-stop" class="btn btn-ghost composer-stop" hidden data-i18n="chatStop">Stop</button>
+            <button type="submit" id="chat-send" class="btn btn-primary composer-send">
+              <span class="send-label" data-i18n="chatSend">Send</span>
+            </button>
+          </div>
+        </div>
+        <p class="composer-hint" data-i18n="chatHint">Enter to send · Shift+Enter for a new line</p>
+      </form>
+    </main>
+  </div>
+
+  <dialog id="birth-dialog" class="birth-dialog" aria-labelledby="birth-dialog-title">
+    <form id="chat-birth-form" class="birth-form-card" novalidate>
+      <div class="dialog-head">
+        <h2 id="birth-dialog-title" data-i18n="birthTitle">Birth details</h2>
+        <button type="button" id="chat-birth-close" class="icon-btn" aria-label="Cancel" data-i18n-aria="birthCancel">×</button>
+      </div>
+      <p class="hint" data-i18n="birthHint">Used for chart calculations. Nothing is saved unless you allow it below.</p>
+      <div class="field">
+        <label for="chat-birth-name" data-i18n="birthName">Name (optional)</label>
+        <input id="chat-birth-name" name="name" type="text" maxlength="80" autocomplete="name">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="chat-birth-date" data-i18n="birthDate">Birth date</label>
+          <input id="chat-birth-date" name="date" type="date" min="1800-01-01" max="2399-12-31">
+        </div>
+        <div class="field">
+          <label for="chat-birth-time" data-i18n="birthTime">Birth time (24-hour)</label>
+          <input id="chat-birth-time" name="time" type="time" step="1">
+        </div>
+      </div>
+      <div class="field">
+        <label for="chat-birth-place" data-i18n="birthPlace">Birth place</label>
+        <input id="chat-birth-place" name="place" type="text" maxlength="120" autocomplete="off" list="chat-place-options" placeholder="Chennai" data-i18n-placeholder="placePlaceholder">
+        <datalist id="chat-place-options"></datalist>
+      </div>
+      <details class="advanced">
+        <summary data-i18n="advancedToggle">Advanced: coordinates &amp; timezone</summary>
+        <div class="field-row">
+          <div class="field">
+            <label for="chat-birth-lat" data-i18n="birthLat">Latitude (optional)</label>
+            <input id="chat-birth-lat" name="latitude" type="number" step="any" min="-90" max="90" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="chat-birth-lon" data-i18n="birthLon">Longitude (optional)</label>
+            <input id="chat-birth-lon" name="longitude" type="number" step="any" min="-180" max="180" inputmode="decimal">
+          </div>
+        </div>
+        <div class="field">
+          <label for="chat-birth-tz" data-i18n="birthTz">Timezone (with coordinates)</label>
+          <input id="chat-birth-tz" name="timezone" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Asia/Kolkata or +05:30" data-i18n-placeholder="tzPlaceholder">
+        </div>
+      </details>
+      <label class="checkbox-row" for="chat-birth-remember">
+        <input id="chat-birth-remember" name="remember" type="checkbox">
+        <span data-i18n="birthRemember">Remember these birth details for this conversation</span>
+      </label>
+      <p class="hint" data-i18n="birthRememberHint">Consent is optional. You can forget saved birth details from this dialog at any time.</p>
+      <div id="chat-birth-error" class="alert" role="alert" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" id="chat-birth-clear" class="btn btn-ghost" data-i18n="birthClear">Forget saved details</button>
+        <button type="button" id="chat-birth-cancel" class="btn btn-ghost" data-i18n="birthCancel">Cancel</button>
+        <button type="submit" id="chat-birth-save" class="btn btn-primary" data-i18n="birthSave">Use these details</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="legacy-dashboard" hidden>
+    <main id="main-content" class="layout">
     <aside class="form-column" aria-labelledby="form-title">
       <form id="birth-form" class="card form-card" novalidate>
         <div class="card-head">
@@ -271,6 +394,8 @@
       </div>
     </section>
   </main>
+
+  </div>
 
   <div id="sr-announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 

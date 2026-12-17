@@ -19,6 +19,7 @@ const html = read('index.html');
 const appJs = read('app.js');
 const renderJs = read('render.js');
 const chartsJs = read('charts.js');
+const chatJs = read('chat.js');
 const styles = read('styles.css');
 
 /* ------------------------------------------------------------------ */
@@ -50,6 +51,15 @@ for (const match of renderJs.matchAll(/\bt\(lang,\s*'([A-Za-z0-9_]+)'/g)) {
 for (const match of renderJs.matchAll(/\bt\('([A-Za-z0-9_]+)'/g)) {
   note(match[1], 'render.js');
 }
+for (const match of html.matchAll(/data-prompt-key="([^"]+)"/g)) {
+  note(match[1], 'index.html');
+}
+for (const match of chatJs.matchAll(/\bt\('([A-Za-z0-9_]+)'/g)) {
+  note(match[1], 'chat.js');
+}
+for (const match of chatJs.matchAll(/showErrorKey\('([A-Za-z0-9_]+)'/g)) {
+  note(match[1], 'chat.js');
+}
 for (const key of referenced.keys()) {
   assert.ok(Object.prototype.hasOwnProperty.call(en, key), `missing EN key: ${key}`);
   assert.ok(Object.prototype.hasOwnProperty.call(hi, key), `missing HI key: ${key}`);
@@ -78,23 +88,43 @@ const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
 for (const match of appJs.matchAll(/\$\('([^']+)'\)/g)) {
   assert.ok(ids.has(match[1]), `app.js references missing element id: ${match[1]}`);
 }
+for (const match of chatJs.matchAll(/\bbyId\('([^']+)'\)/g)) {
+  if (match[1] === 'chat-typing') continue; // created dynamically while waiting
+  assert.ok(ids.has(match[1]), `chat.js references missing element id: ${match[1]}`);
+}
 assert.ok(ids.has('sr-announce'), 'live region must exist');
 assert.match(html, /id="sr-announce"[^>]*aria-live="polite"/);
-for (const asset of ['/i18n.js', '/charts.js', '/render.js', '/app.js']) {
+for (const asset of ['/i18n.js', '/charts.js', '/render.js', '/app.js', '/chat.js']) {
   assert.ok(html.includes(`src="${asset}" defer`), `missing deferred script ${asset}`);
 }
 assert.ok(html.indexOf('/i18n.js') < html.indexOf('/charts.js'));
 assert.ok(html.indexOf('/charts.js') < html.indexOf('/render.js'));
 assert.ok(html.indexOf('/render.js') < html.indexOf('/app.js'));
+assert.ok(html.indexOf('/app.js') < html.indexOf('/chat.js'));
 assert.ok(html.includes('rel="stylesheet" href="/styles.css"'));
+
+/* Chat-first shell must be present and legacy dashboard preserved hidden. */
+for (const required of [
+  'id="chat-shell"', 'id="chat-sidebar"', 'id="chat-messages"', 'id="chat-form"',
+  'id="chat-input"', 'id="chat-send"', 'id="chat-stop"', 'id="birth-dialog"',
+  'id="chat-welcome"', 'id="chat-history"', 'id="chat-new"', 'id="chat-menu"'
+]) {
+  assert.ok(html.includes(required), `missing chat UI element: ${required}`);
+}
+assert.match(html, /<body[^>]*data-mode="chat"/);
+assert.match(html, /<div id="legacy-dashboard" hidden>/);
+assert.ok(html.indexOf('id="chat-shell"') < html.indexOf('id="legacy-dashboard"'));
+assert.match(html, /id="chat-messages"[^>]*role="log"[^>]*aria-live="polite"/);
+assert.match(html, /id="chat-stop"[^>]*hidden/);
 assert.ok(!/\sstyle=/.test(html), 'index.html must not use inline style attributes');
 assert.ok(!/\son[a-z]+\s*=/i.test(html), 'index.html must not use inline event handlers');
-for (const [name, src] of [['app.js', appJs], ['render.js', renderJs], ['charts.js', chartsJs]]) {
+for (const [name, src] of [['app.js', appJs], ['render.js', renderJs], ['charts.js', chartsJs], ['chat.js', chatJs]]) {
   assert.ok(!/\sstyle=/.test(src), `${name} must not emit inline style attributes`);
   assert.ok(!/\beval\s*\(/.test(src), `${name} must not use eval`);
   assert.ok(!/\bdocument\.write\b/.test(src), `${name} must not use document.write`);
   assert.ok(!/\son[a-z]+\s*=\s*["']/i.test(src), `${name} must not use inline event handlers`);
 }
+assert.ok(!/<script[^>]*>[^<]/.test(html.replace(/<script src="[^"]+" defer><\/script>/g, '')), 'no inline scripts allowed');
 assert.match(styles, /@media[^{]*max-width/);
 assert.match(styles, /prefers-reduced-motion/);
 assert.match(styles, /\[data-theme="dark"\]/);
@@ -103,6 +133,14 @@ assert.match(styles, /\.chart-region/);
 assert.match(styles, /\.chart-lagna/);
 assert.match(styles, /\.chart-planet\.is-dense/);
 assert.match(styles, /\.loading-panel/);
+/* Mobile chat drawer, fixed composer and safe-area support. */
+assert.match(styles, /\.chat-sidebar\.is-open\s*\{[^}]*translateX\(0\)/);
+assert.match(styles, /@media \(max-width: 900px\)[\s\S]*?\.chat-sidebar[\s\S]*?translateX\(-105%\)/);
+assert.match(styles, /@media \(max-width: 900px\)[\s\S]*?\.chat-menu-btn\s*\{[^}]*display:\s*grid/);
+assert.match(styles, /height:\s*100dvh/);
+assert.match(styles, /env\(safe-area-inset-bottom/);
+assert.match(styles, /\.composer-box[\s\S]*?max-width:\s*820px/);
+assert.match(styles, /\.chat-msg\.is-user\s*\.chat-bubble/);
 assert.ok(!/@import\s+url/.test(styles), 'no external @import in CSS');
 
 /* ------------------------------------------------------------------ */
@@ -353,4 +391,46 @@ assert.match(specsHi.rasi.ariaLabel, /[\u0900-\u097F]/);
 assert.match(specsHi.rasi.subtitle, /दक्षिण भारतीय/);
 assert.equal(render.chartSpecs({}, 'en').rasi.lagnaSignIndex, 0);
 
-console.log(`frontend checks passed: ${referenced.size} i18n keys, charts + HTML renderers`);
+/* ------------------------------------------------------------------ */
+/* Chat markdown renderer and XSS escaping                             */
+/* ------------------------------------------------------------------ */
+const chat = require(path.join(staticDir, 'chat.js'));
+assert.equal(chat.escapeHTML('<a href="x">&\'</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;');
+const md = chat.renderMarkdown([
+  '## Heading',
+  '',
+  '**bold** and *italic* with `code`',
+  '',
+  '- one',
+  '- two',
+  '',
+  '| A | B |',
+  '|---|---|',
+  '| 1 | 2 |',
+  '',
+  '> quoted',
+  '',
+  '```',
+  '<b>block</b>',
+  '```',
+  ''
+].join('\n'));
+assert.match(md, /<h2>Heading<\/h2>/);
+assert.match(md, /<strong>bold<\/strong>/);
+assert.match(md, /<em>italic<\/em>/);
+assert.match(md, /<code>code<\/code>/);
+assert.match(md, /<ul><li>one<\/li><li>two<\/li><\/ul>/);
+assert.match(md, /<table><thead><tr><th>A<\/th><th>B<\/th><\/tr><\/thead><tbody><tr><td>1<\/td><td>2<\/td><\/tr><\/tbody><\/table>/);
+assert.match(md, /<blockquote>quoted<\/blockquote>/);
+assert.match(md, /<pre><code>&lt;b&gt;block&lt;\/b&gt;<\/code><\/pre>/);
+
+const xss = chat.renderMarkdown('<script>alert(1)</script><img src=x onerror=alert(1)>\n\n**<svg onload=alert(2)>**');
+assert.ok(!xss.includes('<script'), 'script tags must be escaped');
+assert.ok(!xss.includes('<img'), 'img tags must be escaped');
+assert.ok(!xss.includes('<svg'), 'svg tags must be escaped');
+assert.ok(xss.includes('&lt;script&gt;'), 'escaped script text should remain visible');
+assert.ok(xss.includes('&lt;img'), 'escaped img text should remain visible');
+assert.ok(!/<[a-z][^>]*\son[a-z]+\s*=/i.test(xss), 'event handlers must not become markup attributes');
+assert.ok(!/<a\s/i.test(chat.renderMarkdown('[x](javascript:alert(1))')), 'links must not be auto-generated');
+
+console.log(`frontend checks passed: ${referenced.size} i18n keys, charts + HTML renderers + chat`);

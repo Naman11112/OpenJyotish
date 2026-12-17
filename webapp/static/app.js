@@ -98,6 +98,9 @@
     els.themeToggle.setAttribute('title', t('themeToggle'));
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', isDark ? '#100d0a' : '#f5efe4');
+    if (typeof window.CustomEvent === 'function' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new window.CustomEvent('oj:themechange', { detail: { theme: state.theme } }));
+    }
   }
 
   function updateSubmitLabel() {
@@ -143,6 +146,9 @@
     applyTheme();
     renderError();
     if (state.chart) renderChartData();
+    if (typeof window.CustomEvent === 'function' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new window.CustomEvent('oj:langchange', { detail: { lang: state.lang } }));
+    }
   }
 
   function setView(view) {

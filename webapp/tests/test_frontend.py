@@ -12,7 +12,7 @@ import pytest
 
 STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
 NODE_SCRIPT = Path(__file__).resolve().with_name("frontend_check.js")
-JS_FILES = ("i18n.js", "charts.js", "render.js", "app.js")
+JS_FILES = ("i18n.js", "charts.js", "render.js", "app.js", "chat.js")
 
 
 @pytest.fixture(scope="module")
