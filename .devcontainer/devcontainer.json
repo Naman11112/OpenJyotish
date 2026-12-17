@@ -13,6 +13,11 @@
     "HOST": "0.0.0.0",
     "PORT": "8000"
   },
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {
+      "version": "latest"
+    }
+  },
   "postCreateCommand": "python3 -m pip install --user -r webapp/requirements-dev.txt && PYTHONPATH=src python3 -c \"from jhora.paths import download_ephemeris; ok, msg = download_ephemeris(); print(('Swiss ephemeris: ' if ok else 'Ephemeris download skipped: ') + msg)\"",
   "postStartCommand": "PYTHONPATH=src nohup python3 -m webapp > /tmp/openjyotish-web.log 2>&1 &",
   "customizations": {
