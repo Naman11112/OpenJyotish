@@ -1,0 +1,9 @@
+# Runtime dependencies for the OpenJyotish web edition.
+# Pinned because this package is also verified on Android/Termux (CPython 3.14),
+# where pydantic-core/Rust wheels are unavailable. Pydantic 1.10.27 is pure Python.
+fastapi==0.115.14
+starlette==0.46.2
+pydantic==1.10.27
+uvicorn==0.58.0
+pyswisseph==2.10.3.2
+tzdata==2026.6

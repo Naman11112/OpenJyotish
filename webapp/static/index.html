@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="OpenJyotish mobile web edition — Vedic birth charts, Navamsa, Vimshottari Dasha and Panchang powered by Swiss Ephemeris.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f7f3ec">
+  <title>OpenJyotish — Vedic astrology dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/i18n.js" defer></script>
+  <script src="/charts.js" defer></script>
+  <script src="/render.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipLink">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="38" height="38">
+          <circle cx="32" cy="32" r="26" class="brand-ring"/>
+          <circle cx="32" cy="32" r="13" class="brand-core"/>
+          <g class="brand-rays">
+            <line x1="32" y1="4" x2="32" y2="12"/>
+            <line x1="32" y1="52" x2="32" y2="60"/>
+            <line x1="4" y1="32" x2="12" y2="32"/>
+            <line x1="52" y1="32" x2="60" y2="32"/>
+            <line x1="12.2" y1="12.2" x2="17.8" y2="17.8"/>
+            <line x1="46.2" y1="46.2" x2="51.8" y2="51.8"/>
+            <line x1="51.8" y1="12.2" x2="46.2" y2="17.8"/>
+            <line x1="17.8" y1="46.2" x2="12.2" y2="51.8"/>
+          </g>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1 data-i18n="appTitle">OpenJyotish</h1>
+        <p data-i18n="appTagline">Vedic astrology dashboard</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="segmented lang-switch" role="group" aria-label="Language" data-i18n-aria="langLabel">
+        <button type="button" class="seg-btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="seg-btn" data-lang="hi" aria-pressed="false" lang="hi">हिं</button>
+      </div>
+      <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle theme" aria-pressed="false" title="Toggle theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <g stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="12" y1="2.5" x2="12" y2="5"/>
+            <line x1="12" y1="19" x2="12" y2="21.5"/>
+            <line x1="2.5" y1="12" x2="5" y2="12"/>
+            <line x1="19" y1="12" x2="21.5" y2="12"/>
+            <line x1="5.3" y1="5.3" x2="7.1" y2="7.1"/>
+            <line x1="16.9" y1="16.9" x2="18.7" y2="18.7"/>
+            <line x1="18.7" y1="5.3" x2="16.9" y2="7.1"/>
+            <line x1="7.1" y1="16.9" x2="5.3" y2="18.7"/>
+          </g>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+        <span class="sr-only" data-i18n="themeToggle">Toggle theme</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content" class="layout">
+    <aside class="form-column" aria-labelledby="form-title">
+      <form id="birth-form" class="card form-card" novalidate>
+        <div class="card-head">
+          <h2 id="form-title" data-i18n="formTitle">Birth details</h2>
+          <p class="muted" data-i18n="formSubtitle">Enter the birth date, time and place.</p>
+        </div>
+
+        <div class="field">
+          <label for="name" data-i18n="nameLabel">Name (optional)</label>
+          <input id="name" name="name" type="text" maxlength="80" autocomplete="name" placeholder="e.g. Aarav Sharma" data-i18n-placeholder="namePlaceholder">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="date" data-i18n="dateLabel">Date of birth</label>
+            <input id="date" name="date" type="date" min="1800-01-01" max="2399-12-31" required>
+          </div>
+          <div class="field">
+            <label for="time" data-i18n="timeLabel">Time of birth</label>
+            <input id="time" name="time" type="time" step="1" required>
+            <p class="hint" data-i18n="timeHint">24-hour local time</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="place" data-i18n="placeLabel">Birth place</label>
+          <div class="combo">
+            <input id="place" name="place" type="text" maxlength="120" autocomplete="off" spellcheck="false"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-list"
+                   placeholder="Start typing a city…" data-i18n-placeholder="placePlaceholder">
+            <ul id="place-list" class="suggestions" role="listbox" aria-label="Place suggestions" hidden></ul>
+          </div>
+          <p class="hint" data-i18n="placeHint">Search the built-in city atlas (34,000+ places).</p>
+        </div>
+
+        <details class="advanced" id="advanced">
+          <summary data-i18n="advancedToggle">Advanced: coordinates &amp; timezone</summary>
+          <div class="field-row">
+            <div class="field">
+              <label for="latitude" data-i18n="latLabel">Latitude</label>
+              <input id="latitude" name="latitude" type="number" step="any" min="-90" max="90" inputmode="decimal" placeholder="13.08">
+            </div>
+            <div class="field">
+              <label for="longitude" data-i18n="lonLabel">Longitude</label>
+              <input id="longitude" name="longitude" type="number" step="any" min="-180" max="180" inputmode="decimal" placeholder="80.27">
+            </div>
+          </div>
+          <div class="field">
+            <label for="timezone" data-i18n="tzLabel">Timezone</label>
+            <input id="timezone" name="timezone" type="text" maxlength="64" autocomplete="off" spellcheck="false"
+                   placeholder="Asia/Kolkata or +05:30" data-i18n-placeholder="tzPlaceholder">
+          </div>
+          <p class="hint" data-i18n="advancedHint">If latitude and longitude are filled, they override the place lookup. Timezone is required with manual coordinates.</p>
+        </details>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="ayanamsa" data-i18n="ayanamsaLabel">Ayanamsa</label>
+            <select id="ayanamsa" name="ayanamsa">
+              <option value="lahiri">Lahiri (Chitrapaksha)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="nodes" data-i18n="nodesLabel">Lunar nodes</label>
+            <select id="nodes" name="nodes">
+              <option value="mean" data-i18n="nodesMean">Mean node</option>
+              <option value="true" data-i18n="nodesTrue">True node</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="form-error" class="alert" role="alert" hidden></div>
+
+        <div class="form-actions">
+          <button type="submit" id="submit-btn" class="btn btn-primary">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="btn-label" data-i18n="submit">Generate chart</span>
+          </button>
+          <button type="button" id="example-btn" class="btn btn-ghost" data-i18n="example">Try example</button>
+        </div>
+        <p class="form-note" data-i18n="formNote">Calculations run on the server using Swiss Ephemeris. Nothing is stored.</p>
+      </form>
+    </aside>
+
+    <section id="results" class="results-column" aria-label="Results" data-i18n-aria="resultsLabel">
+      <div id="welcome" class="card welcome">
+        <div class="welcome-art" aria-hidden="true">
+          <svg viewBox="0 0 200 200" width="170" height="170">
+            <circle cx="100" cy="100" r="86" class="art-orbit"/>
+            <circle cx="100" cy="100" r="60" class="art-orbit art-orbit-dash"/>
+            <circle cx="100" cy="100" r="62" class="art-core"/>
+            <g class="art-lines">
+              <line x1="100" y1="14" x2="100" y2="186"/>
+              <line x1="14" y1="100" x2="186" y2="100"/>
+              <line x1="39" y1="39" x2="161" y2="161"/>
+              <line x1="161" y1="39" x2="39" y2="161"/>
+            </g>
+            <circle cx="100" cy="14" r="5" class="art-node"/>
+            <circle cx="186" cy="100" r="5" class="art-node"/>
+            <circle cx="100" cy="186" r="5" class="art-node"/>
+            <circle cx="14" cy="100" r="5" class="art-node"/>
+          </svg>
+        </div>
+        <h2 data-i18n="welcomeTitle">Your Vedic chart, in one place</h2>
+        <p class="muted" data-i18n="welcomeText">Enter your birth details to generate a complete chart with planetary positions, North &amp; South Indian charts, Navamsa, Vimshottari Dasha and Panchang.</p>
+        <ul class="feature-list">
+          <li><span class="tick" aria-hidden="true">✦</span><span data-i18n="feature1">Rasi &amp; Navamsa charts (North and South Indian styles)</span></li>
+          <li><span class="tick" aria-hidden="true">✦</span><span data-i18n="feature2">Planetary positions, nakshatras and dignities</span></li>
+          <li><span class="tick" aria-hidden="true">✦</span><span data-i18n="feature3">Houses, zodiac signs and their lords</span></li>
+          <li><span class="tick" aria-hidden="true">✦</span><span data-i18n="feature4">Vimshottari Mahadasha &amp; Antardasha timeline</span></li>
+          <li><span class="tick" aria-hidden="true">✦</span><span data-i18n="feature5">Birth-day Panchang: tithi, nakshatra, yoga, karana and timings</span></li>
+        </ul>
+      </div>
+
+      <div id="loading-panel" class="card loading-panel" role="status" aria-live="polite" hidden>
+        <span class="spinner spinner-lg" aria-hidden="true"></span>
+        <p data-i18n="loading">Calculating your chart…</p>
+      </div>
+
+      <div id="results-body" class="stack" hidden>
+        <section class="card" aria-labelledby="summary-title">
+          <div class="card-head">
+            <h2 id="summary-title" data-i18n="summaryTitle">Chart summary</h2>
+          </div>
+          <div id="summary-cards" class="summary-grid"></div>
+        </section>
+
+        <section class="card" aria-labelledby="charts-title">
+          <div class="card-head card-head-row">
+            <div>
+              <h2 id="charts-title" data-i18n="chartsTitle">Charts</h2>
+              <p class="muted" data-i18n="chartsSubtitle">Rasi (D-1) and Navamsa (D-9) — switch chart style.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Chart style" data-i18n-aria="chartStyle">
+              <button type="button" class="seg-btn" data-style="north" aria-pressed="true" data-i18n="north">North Indian</button>
+              <button type="button" class="seg-btn" data-style="south" aria-pressed="false" data-i18n="south">South Indian</button>
+            </div>
+          </div>
+          <div class="charts-grid">
+            <figure class="chart-block">
+              <figcaption class="chart-caption" data-i18n="rasiTitle">Rasi chart (D-1)</figcaption>
+              <div id="chart-rasi" class="chart-host"></div>
+            </figure>
+            <figure class="chart-block">
+              <figcaption class="chart-caption" data-i18n="navamsaTitle">Navamsa chart (D-9)</figcaption>
+              <div id="chart-navamsa" class="chart-host"></div>
+            </figure>
+          </div>
+          <p class="hint chart-legend" id="chart-legend"></p>
+        </section>
+
+        <section class="card" aria-labelledby="planets-title">
+          <div class="card-head">
+            <h2 id="planets-title" data-i18n="planetsTitle">Planetary positions</h2>
+          </div>
+          <div class="table-wrap" role="region" aria-labelledby="planets-title" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="colPlanet">Planet</th>
+                  <th scope="col" data-i18n="colSign">Rasi</th>
+                  <th scope="col" data-i18n="colDegree">Degree</th>
+                  <th scope="col" data-i18n="colHouse">House</th>
+                  <th scope="col" data-i18n="colNakshatra">Nakshatra</th>
+                  <th scope="col" data-i18n="colDignity">Dignity</th>
+                </tr>
+              </thead>
+              <tbody id="planets-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="houses-title">
+          <div class="card-head">
+            <h2 id="houses-title" data-i18n="housesTitle">Houses &amp; zodiac signs</h2>
+          </div>
+          <div id="houses-grid" class="houses-grid"></div>
+        </section>
+
+        <section class="card" aria-labelledby="dasha-title">
+          <div class="card-head">
+            <h2 id="dasha-title" data-i18n="dashaTitle">Vimshottari Dasha</h2>
+            <p class="muted" data-i18n="dashaSubtitle">120-year cycle seeded from the Moon's nakshatra.</p>
+          </div>
+          <div id="dasha-current"></div>
+          <div id="dasha-list" class="dasha-list"></div>
+        </section>
+
+        <section class="card" aria-labelledby="panchanga-title">
+          <div class="card-head">
+            <h2 id="panchanga-title" data-i18n="panchangaTitle">Panchang (birth day)</h2>
+          </div>
+          <div id="panchanga-grid" class="panchanga-grid"></div>
+        </section>
+
+        <section class="card meta-card" aria-label="Calculation details" data-i18n-aria="metaLabel">
+          <div id="meta-line" class="meta-line"></div>
+          <p class="form-note" data-i18n="footerNote">OpenJyotish web edition · Calculations by the upstream jhora engines · Licensed GPL-3.0</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="sr-announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <noscript>
+    <div class="noscript">OpenJyotish needs JavaScript enabled to render charts.</div>
+  </noscript>
+</body>
+</html>
